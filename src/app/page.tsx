@@ -72,40 +72,69 @@ const DAY_MARATHI: Record<string, string> = {
   SUNDAY: "रविवार"
 };
 
-// Fixed member export order (matches the physical roster order used for printed reports).
-// Any member not in this list falls back to Marathi alphabetical order, appended after.
+// Fixed member export order (roster order for Excel exports), given as full names.
+// Names are matched on first + last name with spelling variations normalised, so
+// "श्री. चिंतामण नारायण मोगल" matches a DB entry like "श्री चिंतामण मोंगल".
+// Members not in this list fall back to Marathi alphabetical order, appended after.
 const EXPORT_NAME_ORDER: string[] = [
-  "श्री सखाराम म्हसे",
-  "श्री समीर पिंगळे",
-  "श्री समीर घोसाळकर",
-  "श्री चिंतामण मोंगल",
-  "श्री केशव पिंगळे",
-  "श्री बाळकृष्ण पाटील",
-  "श्री सचिन लोणार",
-  "श्री हनमंत गाडे",
-  "श्री प्रफुल्ल ठाकूर",
-  "श्री राजेंद्र महाडिक",
-  "श्री सुरेश सावंत",
-  "श्री अक्षय लोते",
-  "श्री संतोष महाडिक",
-  "श्री ज्ञानेश्वर किलंजे",
-  "सौ. विजया तटकरे",
-  "सौ. शशिकला पाटील",
-  "सौ. पल्लवी चौलकर",
-  "सौ. दीपाली शेलार",
-  "सौ. राजेश्री गाडे",
-  "सौ. जयमाला पाटील",
-  "सौ. रत्नमाला श्रीखंडे",
-  "सौ. आरती पाटील",
-  "सौ. वैशाली पाटील",
-  "सौ. सेजल जाधव",
-  "सौ. योगिता बांदल",
-  "सो. राजेश्री घारे"
+  // Males
+  "चिंतामण नारायण मोगल",
+  "समीर नारायण घोसाळकर",
+  "समीर शिवाजी पिंगळे",
+  "प्रफुल अनंत ठाकर",
+  "अक्षय यशवंत लोते",
+  "दत्तात्रेय कृष्णा पाटील",
+  "सखाराम बारकू म्हसे",
+  "राजेंद्र यशवंत महाडीक",
+  "सुरेश नामदेव सावंत",
+  "केशव बबन पिंगळे",
+  "संतोष अशोक महाडीक",
+  "ज्ञानेश्वर दिलीप किलंजे",
+  "सचिन सदाशिव लोणार",
+  "हनुमंत किसन गाडे",
+  // Females
+  "जयमाला रमाकांत पाटील",
+  "दिपाली गणेश शेलार",
+  "आरती विपुल पाटील",
+  "वैशाली सुनील पाटील",
+  "शशिकला हरीचंद्र पाटील",
+  "विजया विलास तटकरे",
+  "पल्लवी प्रकाश चौलकर",
+  "राजश्री हनुमंत गाडे",
+  "रत्नमाला उमेश श्रीखंडे",
+  "सेजल दीपक जाधव",
+  "योगिता सुधीर बांदल",
+  "राजश्री विनोद घारे"
 ];
 
+// Older DB spellings that should map to a roster slot.
+const EXPORT_NAME_ALIASES: Record<string, string> = {
+  "बाळकृष्ण पाटील": "दत्तात्रेय कृष्णा पाटील"
+};
+
+// Reduce a name to "first last" with prefixes, vowel signs and doubled letters removed
+// so minor spelling differences (ी/ि, ू/ु, ं, ्, etc.) still match.
+const exportNameKey = (name: string): string => {
+  const tokens = name
+    .replace(/[.]/g, " ")
+    .split(/\s+/)
+    .filter(t => t && !["श्री", "सौ", "सो", "कु"].includes(t));
+  if (tokens.length === 0) return "";
+  const norm = (t: string) =>
+    t.replace(/[\u093E-\u094D\u0901-\u0903\u0962\u0963]/g, "").replace(/(.)\1+/g, "$1");
+  return `${norm(tokens[0])} ${norm(tokens[tokens.length - 1])}`;
+};
+
+const EXPORT_KEY_INDEX = new Map<string, number>();
+EXPORT_NAME_ORDER.forEach((n, i) => EXPORT_KEY_INDEX.set(exportNameKey(n), i));
+Object.entries(EXPORT_NAME_ALIASES).forEach(([alias, target]) => {
+  const idx = EXPORT_KEY_INDEX.get(exportNameKey(target));
+  if (idx !== undefined) EXPORT_KEY_INDEX.set(exportNameKey(alias), idx);
+});
+
 const compareByExportOrder = (a: { name: string }, b: { name: string }): number => {
-  const idxA = EXPORT_NAME_ORDER.indexOf(a.name);
-  const idxB = EXPORT_NAME_ORDER.indexOf(b.name);
+  const idxA = EXPORT_KEY_INDEX.get(exportNameKey(a.name)) ?? -1;
+  const idxB = EXPORT_KEY_INDEX.get(exportNameKey(b.name)) ?? -1;
   if (idxA === -1 && idxB === -1) return a.name.localeCompare(b.name, "mr");
   if (idxA === -1) return 1;
   if (idxB === -1) return -1;
@@ -1677,10 +1706,10 @@ export default function Home() {
                         className={`px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap border cursor-pointer ${
                           isActive
                             ? isAllocated
-                              ? "bg-emerald-600 text-white shadow-sm border-emerald-700"
+                              ? "bg-emerald-900 text-white shadow-sm border-emerald-950"
                               : "bg-white text-slate-900 shadow-xs border-slate-250"
                             : isAllocated
-                              ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
+                              ? "bg-emerald-700 text-white border-emerald-800 hover:bg-emerald-800"
                               : "text-slate-600 border-transparent hover:text-slate-900 hover:bg-slate-200/50"
                         }`}
                       >
