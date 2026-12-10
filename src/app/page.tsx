@@ -78,33 +78,33 @@ const DAY_MARATHI: Record<string, string> = {
 // Members not in this list fall back to Marathi alphabetical order, appended after.
 const EXPORT_NAME_ORDER: string[] = [
   // Males
-  "चिंतामण नारायण मोगल",
-  "समीर नारायण घोसाळकर",
-  "समीर शिवाजी पिंगळे",
-  "प्रफुल अनंत ठाकर",
-  "अक्षय यशवंत लोते",
-  "दत्तात्रेय कृष्णा पाटील",
-  "सखाराम बारकू म्हसे",
-  "राजेंद्र यशवंत महाडीक",
-  "सुरेश नामदेव सावंत",
-  "केशव बबन पिंगळे",
-  "संतोष अशोक महाडीक",
-  "ज्ञानेश्वर दिलीप किलंजे",
-  "सचिन सदाशिव लोणार",
-  "हनुमंत किसन गाडे",
+  "श्री. चिंतामण नारायण मोगल",
+  "श्री. समीर नारायण घोसाळकर",
+  "श्री. समीर शिवाजी पिंगळे",
+  "श्री. प्रफुल अनंत ठाकूर",
+  "श्री. अक्षय यशवंत लोते",
+  "श्री. दत्तात्रेय कृष्णा पाटील",
+  "श्री. सखाराम बारकू म्हसे",
+  "श्री. राजेंद्र यशवंत महाडीक",
+  "श्री. सुरेश नामदेव सावंत",
+  "श्री. केशव बबन पिंगळे",
+  "श्री. संतोष अशोक महाडीक",
+  "श्री. ज्ञानेश्वर दिलीप किलंजे",
+  "श्री. सचिन सदाशिव लोणार",
+  "श्री. हनुमंत किसन गाडे",
   // Females
-  "जयमाला रमाकांत पाटील",
-  "दिपाली गणेश शेलार",
-  "आरती विपुल पाटील",
-  "वैशाली सुनील पाटील",
-  "शशिकला हरीचंद्र पाटील",
-  "विजया विलास तटकरे",
-  "पल्लवी प्रकाश चौलकर",
-  "राजश्री हनुमंत गाडे",
-  "रत्नमाला उमेश श्रीखंडे",
-  "सेजल दीपक जाधव",
-  "योगिता सुधीर बांदल",
-  "राजश्री विनोद घारे"
+  "सौ. जयमाला रमाकांत पाटील",
+  "सौ. दिपाली गणेश शेलार",
+  "सौ. आरती विपुल पाटील",
+  "सौ. वैशाली सुनील पाटील",
+  "सौ. शशिकला हरीचंद्र पाटील",
+  "सौ. विजया विलास तटकरे",
+  "सौ. पल्लवी प्रकाश चौलकर",
+  "सौ. राजश्री हनुमंत गाडे",
+  "सौ. रत्नमाला उमेश श्रीखंडे",
+  "सौ. सेजल दीपक जाधव",
+  "सौ. योगिता सुधीर बांदल",
+  "सौ. राजश्री विनोद घारे"
 ];
 
 // Older DB spellings that should map to a roster slot.
@@ -131,6 +131,12 @@ Object.entries(EXPORT_NAME_ALIASES).forEach(([alias, target]) => {
   const idx = EXPORT_KEY_INDEX.get(exportNameKey(target));
   if (idx !== undefined) EXPORT_KEY_INDEX.set(exportNameKey(alias), idx);
 });
+
+// Name to print in Excel: the full roster name when known, else the stored name.
+const exportDisplayName = (name: string): string => {
+  const idx = EXPORT_KEY_INDEX.get(exportNameKey(name));
+  return idx === undefined ? name : EXPORT_NAME_ORDER[idx];
+};
 
 const compareByExportOrder = (a: { name: string }, b: { name: string }): number => {
   const idxA = EXPORT_KEY_INDEX.get(exportNameKey(a.name)) ?? -1;
@@ -769,7 +775,7 @@ export default function Home() {
 
         // Write Male rows
         males.forEach(person => {
-          writeCell("C", currentRow, person.name, nameCellStyle);
+          writeCell("C", currentRow, exportDisplayName(person.name), nameCellStyle);
           
           const findPlace = (day: string) => {
             const entry = weekSchedules.find(s => Number(s.person_id) === Number(person.person_id) && s.meeting_day === day);
@@ -804,7 +810,7 @@ export default function Home() {
 
         // Write Female rows
         females.forEach(person => {
-          writeCell("C", currentRow, person.name, nameCellStyle);
+          writeCell("C", currentRow, exportDisplayName(person.name), nameCellStyle);
 
           const findPlace = (day: string) => {
             const entry = weekSchedules.find(s => Number(s.person_id) === Number(person.person_id) && s.meeting_day === day);
@@ -1110,7 +1116,7 @@ export default function Home() {
           colLetters.forEach((col, idx) => {
             writeCellRaw(col, startRow,     idx === 0 ? "॥ श्री राम समर्थ ॥" : "", titleStyle);
             writeCellRaw(col, startRow + 1, idx === 0 ? "॥ जय जय रघुवीर समर्थ ॥" : "", titleStyle);
-            writeCellRaw(col, startRow + 2, idx === 0 ? `श्री सदस्याचे नाव - ${person.name}` : "", boldTitleStyle);
+            writeCellRaw(col, startRow + 2, idx === 0 ? `श्री सदस्याचे नाव - ${exportDisplayName(person.name)}` : "", boldTitleStyle);
           });
 
           // Header Row
